@@ -111,8 +111,13 @@ class PeriodicTaskForm(forms.ModelForm):
             # PeriodicTask.save() turns '' into None, and the column is
             # NOT NULL, so store the model default instead.
             return '{}'
-        self._clean_json('headers')
-        if not isinstance(loads(value), dict):
+        try:
+            headers = loads(value)
+        except ValueError as exc:
+            raise forms.ValidationError(
+                _('Unable to parse JSON: %s') % exc,
+            )
+        if not isinstance(headers, dict):
             raise forms.ValidationError(
                 _('Headers must be a JSON object'),
             )
