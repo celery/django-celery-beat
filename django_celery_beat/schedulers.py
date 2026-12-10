@@ -25,8 +25,9 @@ from kombu.utils.encoding import safe_repr, safe_str
 from kombu.utils.json import dumps, loads
 
 from .clockedschedule import clocked
-from .models import (ClockedSchedule, CrontabSchedule, IntervalSchedule,
-                     PeriodicTask, PeriodicTasks, SolarSchedule)
+from .models import (_PERIODIC_TASK_HOUSEKEEPING_FIELDS, ClockedSchedule,
+                     CrontabSchedule, IntervalSchedule, PeriodicTask,
+                     PeriodicTasks, SolarSchedule)
 from .utils import NEVER_CHECK_TIMEOUT, aware_now, now
 
 # This scheduler must wake up more frequently than the
@@ -127,9 +128,9 @@ class ModelEntry(ScheduleEntry):
         self.last_run_at = model.last_run_at
 
     def _disable(self, model):
-        # no_changes is in-memory only; PeriodicTask.save() no longer calls
-        # PeriodicTasks.changed(), so this does not suppress marker bumps on
-        # save. Change detection relies on date_changed (auto_now) instead.
+        # no_changes no longer affects save-path detection (pull-based
+        # date_changed). A full save here is intentional so Beat reloads and
+        # drops the expired/disabled entry.
         model.no_changes = True
         model.enabled = False
         model.save()
@@ -208,13 +209,9 @@ class ModelEntry(ScheduleEntry):
         obj = type(self.model)._default_manager.get(pk=self.model.pk)
         for field in self.save_fields:
             setattr(obj, field, getattr(self.model, field))
-        # IMPORTANT: use update_fields so date_changed (auto_now) is NOT bumped.
-        # Beat detects schedule changes via MAX(date_changed). A full save() here
-        # would update date_changed on every task run, causing schedule_changed()
-        # to always return True and beat to reload the schedule in an infinite loop.
-        # Do not add date_changed or switch to a full save() without revisiting
-        # change detection in PeriodicTasks.last_change().
-        obj.save(update_fields=['last_run_at', 'total_run_count'])
+        # IMPORTANT: use housekeeping update_fields so date_changed is NOT
+        # bumped. A full save() here would make schedule_changed() loop.
+        obj.save(update_fields=list(_PERIODIC_TASK_HOUSEKEEPING_FIELDS))
 
     @classmethod
     def to_model_schedule(cls, schedule):
@@ -476,7 +473,11 @@ class DatabaseScheduler(Scheduler):
             if ts and ts > (last or ts):
                 return True
         finally:
-            self._last_timestamp = ts
+            # Keep the previous watermark if last_change() briefly returns
+            # None between COMMIT and the marker on_commit bump (e.g. last
+            # remaining rows deleted before the marker write runs).
+            if ts is not None:
+                self._last_timestamp = ts
         return False
 
     def reserve(self, entry):

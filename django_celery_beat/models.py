@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover
 from django.conf import settings
 from django.core.exceptions import MultipleObjectsReturned, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import IntegrityError, models, transaction
+from django.db import IntegrityError, models, router, transaction
 from django.db.models import Max
 from django.utils.translation import gettext_lazy as _
 
@@ -557,30 +557,49 @@ class PeriodicTasks(models.Model):
     @classmethod
     def changed(cls, instance, **kwargs):
         if not instance.no_changes:
-            cls.update_changed()
+            cls.update_changed(
+                using=kwargs.get('using') or router.db_for_write(
+                    cls, instance=instance,
+                ),
+            )
 
     @classmethod
-    def update_changed(cls, **kwargs):
+    def update_changed(cls, using=None, **kwargs):
         """Bump the change marker after the current transaction commits.
 
         Call this after bulk ``QuerySet.update()`` (and similar paths that
         bypass model ``save()``). The marker write runs via
         ``transaction.on_commit()``, so reading ``last_change()`` in the
-        same still-open transaction will not see the bump yet. Callback
-        errors are logged and swallowed so a successful commit is not
-        turned into a caller-facing failure; Beat's periodic full sync
-        remains a backstop.
+        same still-open transaction will not see the bump yet. Multiple
+        calls in one transaction (e.g. bulk ``QuerySet.delete()``) schedule
+        only a single post-commit bump. Callback errors are logged and
+        swallowed so a successful commit is not turned into a
+        caller-facing failure; Beat's periodic full sync remains a
+        backstop.
         """
+        if using is None:
+            using = router.db_for_write(cls)
+
+        connection = transaction.get_connection(using)
+        # Savepoint-safe dedupe: rolled-back savepoints drop their
+        # on_commit entries, so a later bump in the outer txn can register
+        # again.
+        for _sids, func, _robust in connection.run_on_commit:
+            if getattr(func, '_django_celery_beat_marker_bump', False):
+                return
+
         def _bump():
             try:
-                updated = cls.objects.filter(ident=1).update(
+                manager = cls._default_manager.db_manager(using)
+                updated = manager.filter(ident=1).update(
                     last_update=now(),
                 )
                 if not updated:
                     try:
-                        cls.objects.create(ident=1, last_update=now())
+                        with transaction.atomic(using=using):
+                            manager.create(ident=1, last_update=now())
                     except IntegrityError:
-                        cls.objects.filter(ident=1).update(
+                        manager.filter(ident=1).update(
                             last_update=now(),
                         )
             except Exception as exc:
@@ -591,7 +610,8 @@ class PeriodicTasks(models.Model):
                     exc_info=True,
                 )
 
-        transaction.on_commit(_bump)
+        _bump._django_celery_beat_marker_bump = True
+        transaction.on_commit(_bump, using=using)
 
     @classmethod
     def last_change(cls):

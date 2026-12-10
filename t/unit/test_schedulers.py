@@ -1995,14 +1995,78 @@ class test_change_detection(SchedulerCase):
     def test_delete_max_date_changed_row_remains_detectable(
             self, django_capture_on_commit_callbacks,
     ):
-        time.sleep(0.01)
         self.m1.args = '[1, 2]'
         self.m1.save()
         before = PeriodicTasks.last_change()
+        time.sleep(0.01)
         with django_capture_on_commit_callbacks(execute=True):
             self.m1.delete()
         after = PeriodicTasks.last_change()
-        assert after >= before
+        assert after > before
+
+    def test_queryset_delete_dedupes_marker_bumps(
+            self, django_capture_on_commit_callbacks,
+    ):
+        """Bulk delete must schedule one marker bump, not one per row."""
+        tasks = []
+        for _ in range(5):
+            task = self.create_model(interval=self.m1.interval)
+            task.save()
+            tasks.append(task)
+        pks = [task.pk for task in tasks]
+        with django_capture_on_commit_callbacks(execute=False) as callbacks:
+            PeriodicTask.objects.filter(pk__in=pks).delete()
+        assert len(callbacks) == 1
+
+    def test_update_changed_forwards_using(self):
+        with patch(
+            'django_celery_beat.models.transaction.on_commit',
+        ) as mock_on_commit:
+            PeriodicTasks.update_changed(using='default')
+        mock_on_commit.assert_called_once()
+        assert mock_on_commit.call_args.kwargs.get('using') == 'default'
+
+    def test_update_changed_defaults_using_via_router(self):
+        with patch(
+            'django_celery_beat.models.router.db_for_write',
+            return_value='default',
+        ) as mock_router, patch(
+            'django_celery_beat.models.transaction.on_commit',
+        ) as mock_on_commit:
+            PeriodicTasks.update_changed()
+        mock_router.assert_called_once_with(PeriodicTasks)
+        assert mock_on_commit.call_args.kwargs.get('using') == 'default'
+
+    def test_changed_forwards_using(self):
+        with patch.object(PeriodicTasks, 'update_changed') as mock_update:
+            PeriodicTasks.changed(self.m1, using='default')
+        mock_update.assert_called_once_with(using='default')
+
+    def test_changed_uses_router_when_using_omitted(self):
+        with patch(
+            'django_celery_beat.models.router.db_for_write',
+            return_value='default',
+        ) as mock_router, patch.object(
+            PeriodicTasks, 'update_changed',
+        ) as mock_update:
+            PeriodicTasks.changed(self.m1)
+        mock_router.assert_called_once_with(
+            PeriodicTasks, instance=self.m1,
+        )
+        mock_update.assert_called_once_with(using='default')
+
+    def test_changed_skips_when_no_changes(self):
+        self.m1.no_changes = True
+        with patch.object(PeriodicTasks, 'update_changed') as mock_update:
+            PeriodicTasks.changed(self.m1, using='default')
+        mock_update.assert_not_called()
+
+    def test_schedule_changed_keeps_watermark_when_last_change_is_none(self):
+        """Brief None from last_change() must not forget the prior watermark."""
+        self.s._last_timestamp = timezone.now()
+        with patch.object(PeriodicTasks, 'last_change', return_value=None):
+            assert not self.s.schedule_changed()
+        assert self.s._last_timestamp is not None
 
     def test_update_changed_integrity_error_fallback(
             self, django_capture_on_commit_callbacks,
@@ -2061,7 +2125,8 @@ class test_change_detection(SchedulerCase):
     def test_last_change_uses_change_marker(
             self, django_capture_on_commit_callbacks,
     ):
-        PeriodicTask.objects.all().delete()
+        with django_capture_on_commit_callbacks(execute=True):
+            PeriodicTask.objects.all().delete()
         with django_capture_on_commit_callbacks(execute=True):
             PeriodicTasks.update_changed()
         marker = PeriodicTasks.objects.get(ident=1).last_update

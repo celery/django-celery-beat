@@ -186,6 +186,17 @@ class DisableTasksTest(TestCase):
 
     @mock.patch('django_celery_beat.admin.PeriodicTasks.update_changed')
     @mock.patch('django_celery_beat.admin.PeriodicTaskAdmin.message_user')
+    def test_disable_tasks_skips_marker_when_queryset_empty(
+            self, mock_message_user, mock_update_changed,
+    ):
+        PeriodicTaskAdmin(PeriodicTask, None).disable_tasks(
+            None, PeriodicTask.objects.none(),
+        )
+        mock_update_changed.assert_not_called()
+        mock_message_user.assert_called_once()
+
+    @mock.patch('django_celery_beat.admin.PeriodicTasks.update_changed')
+    @mock.patch('django_celery_beat.admin.PeriodicTaskAdmin.message_user')
     def test_toggle_tasks_skips_marker_when_queryset_empty(
             self, mock_message_user, mock_update_changed,
     ):
