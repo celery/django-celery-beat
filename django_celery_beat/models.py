@@ -583,9 +583,10 @@ class PeriodicTasks(models.Model):
         connection = transaction.get_connection(using)
         # Savepoint-safe dedupe: rolled-back savepoints drop their
         # on_commit entries, so a later bump in the outer txn can register
-        # again.
-        for _sids, func, _robust in connection.run_on_commit:
-            if getattr(func, '_django_celery_beat_marker_bump', False):
+        # again. Entry shape is (sids, func) on Django <4 and
+        # (sids, func, robust) on Django 4+.
+        for entry in connection.run_on_commit:
+            if getattr(entry[1], '_django_celery_beat_marker_bump', False):
                 return
 
         def _bump():

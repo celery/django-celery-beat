@@ -2018,6 +2018,25 @@ class test_change_detection(SchedulerCase):
             PeriodicTask.objects.filter(pk__in=pks).delete()
         assert len(callbacks) == 1
 
+    def test_update_changed_dedupe_accepts_django32_run_on_commit_shape(self):
+        """Django <4 stores (sids, func); Django 4+ adds robust as a 3rd item."""
+        def existing():
+            return None
+
+        existing._django_celery_beat_marker_bump = True
+
+        class Conn:
+            run_on_commit = [([], existing)]
+
+        with patch(
+            'django_celery_beat.models.transaction.get_connection',
+            return_value=Conn(),
+        ), patch(
+            'django_celery_beat.models.transaction.on_commit',
+        ) as mock_on_commit:
+            PeriodicTasks.update_changed(using='default')
+        mock_on_commit.assert_not_called()
+
     def test_update_changed_forwards_using(self):
         with patch(
             'django_celery_beat.models.transaction.on_commit',
