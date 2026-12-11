@@ -2,4 +2,4 @@ celery>=5.4.0,<6.0  # We should maintain Celery 5.4.0 compatibility.
 django-timezone-field>=7.2.1
 tzdata
 python-crontab>=3.4.0
-cron-descriptor>=2.3.9,<3.0.0
+cron-descriptor>=2.3.12,<3.0.0
