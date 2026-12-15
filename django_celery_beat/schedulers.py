@@ -7,9 +7,8 @@ from multiprocessing.util import Finalize
 try:
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError  # Python 3.9+
 except ImportError:
-    from backports.zoneinfo import (  # Python 3.8
-        ZoneInfo, ZoneInfoNotFoundError,
-    )
+    from backports.zoneinfo import (ZoneInfo,  # Python 3.8
+                                    ZoneInfoNotFoundError)
 
 from celery import current_app, schedules
 from celery.beat import ScheduleEntry, Scheduler
