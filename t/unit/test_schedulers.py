@@ -1134,7 +1134,8 @@ class test_DatabaseScheduler(SchedulerCase):
         with patch('time.monotonic', side_effect=lambda: monotonic() + 3):
             s.tick()
         assert s._heap[0][2].name == m1.name
-        with patch('time.monotonic', side_effect=lambda: monotonic() + 54):
+        original_monotonic = time.monotonic
+        with patch('time.monotonic', side_effect=lambda: original_monotonic() + 54):
             s.tick()
         assert s._heap[0][2].name == m1.name
 
