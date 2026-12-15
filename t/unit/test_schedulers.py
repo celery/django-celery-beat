@@ -1131,8 +1131,8 @@ class test_DatabaseScheduler(SchedulerCase):
 
         # tick twice to make sure the heap is not blocked by m2
         # before it reaches its start_time
-        time.sleep(3)
-        s.tick()
+        with patch('time.monotonic', side_effect=lambda: monotonic() + 3):
+            s.tick()
         assert s._heap[0][2].name == m1.name
         with patch('time.monotonic', side_effect=lambda: monotonic() + 54):
             s.tick()
