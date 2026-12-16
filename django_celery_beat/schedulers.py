@@ -4,12 +4,7 @@ import math
 from datetime import datetime, timedelta
 from datetime import timezone as datetime_timezone
 from multiprocessing.util import Finalize
-
-try:
-    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError  # Python 3.9+
-except ImportError:
-    from backports.zoneinfo import (ZoneInfo,  # Python 3.8
-                                    ZoneInfoNotFoundError)
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from celery import current_app, schedules
 from celery.beat import ScheduleEntry, Scheduler
@@ -350,16 +345,15 @@ class DatabaseScheduler(Scheduler):
 
         # For each timezone used by a crontab, translate the server-side
         # window into local hour values and match the spec as text.
-        timezone_names = list(self._get_unique_timezone_names())
-        for timezone_name in timezone_names:
+        resolved_timezones = []
+        for timezone_name in self._get_unique_timezone_names():
             if timezone_name is None:
                 continue
             try:
                 offset = self._get_timezone_offset(timezone_name)
             except ZoneInfoNotFoundError:
-                # Unresolvable timezone: compare its raw hour against
-                # the server window instead of dropping the schedule.
-                offset = 0
+                continue
+            resolved_timezones.append(timezone_name)
             local_hours = {
                 (hour - offset) % 24 for hour in hours_to_include
             }
@@ -372,7 +366,7 @@ class DatabaseScheduler(Scheduler):
         # (e.g. inserted between the two queries) are compared against
         # the server window directly, like the previous default case.
         include_q |= Q(
-            Q(timezone__isnull=True) | ~Q(timezone__in=timezone_names),
+            Q(timezone__isnull=True) | ~Q(timezone__in=resolved_timezones),
             hour__in=self._hour_strings(hours_to_include),
         )
 

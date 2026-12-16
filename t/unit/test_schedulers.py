@@ -6,14 +6,8 @@ from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
 from itertools import count
 from time import monotonic
-from unittest.mock import patch
-
-try:
-    from zoneinfo import ZoneInfo  # Python 3.9+
-except ImportError:
-    from backports.zoneinfo import ZoneInfo  # Python 3.8
-
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pytest
 from celery.schedules import crontab, schedule, solar
@@ -1684,6 +1678,39 @@ class test_DatabaseScheduler(SchedulerCase):
         for hour_str in valid_hours:
             hour_value = int(hour_str)
             assert 0 <= hour_value <= 23
+
+    @pytest.mark.django_db
+    @patch('django_celery_beat.schedulers.aware_now')
+    def test_crontab_missing_timezone_uses_server_hours(self, mock_now):
+        mock_now.return_value = datetime(2023, 1, 1, 8, tzinfo=dt_timezone.utc)
+        current = CrontabSchedule.objects.create(hour='08', timezone=None)
+        outside = CrontabSchedule.objects.create(hour='16', timezone=None)
+        due = self.create_model(crontab=current)
+        later = self.create_model(crontab=outside)
+        due.save()
+        later.save()
+
+        excluded = PeriodicTask.objects.filter(
+            self.s._get_crontab_exclude_query()
+        )
+        assert due not in excluded
+        assert later in excluded
+
+    @pytest.mark.django_db
+    @patch('django_celery_beat.schedulers.aware_now')
+    def test_crontab_unknown_offset_uses_server_hours(self, mock_now):
+        mock_now.return_value = datetime(2023, 1, 1, 8, tzinfo=dt_timezone.utc)
+        task = self.create_model(crontab=CrontabSchedule.objects.create(
+            hour='8', timezone='Asia/Tokyo',
+        ))
+        task.save()
+        with patch.object(
+            self.s, '_get_timezone_offset',
+            side_effect=ZoneInfoNotFoundError('Asia/Tokyo'),
+        ):
+            query = self.s._get_crontab_exclude_query()
+
+        assert task not in PeriodicTask.objects.filter(query)
 
     @pytest.mark.django_db
     def test_crontab_exclusion_keeps_non_numeric_hour_specs(self):
