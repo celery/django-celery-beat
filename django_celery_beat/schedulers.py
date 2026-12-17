@@ -4,6 +4,7 @@ import math
 from datetime import datetime, timedelta
 from datetime import timezone as datetime_timezone
 from multiprocessing.util import Finalize
+from time import monotonic
 
 try:
     from zoneinfo import ZoneInfo  # Python 3.9+
@@ -269,6 +270,9 @@ class DatabaseScheduler(Scheduler):
     _initial_read = True
     _heap_invalidated = False
     _last_full_sync = None
+    _last_change_check = None
+    # Until __init__ sets it: check on every access, as before.
+    schedule_check_interval = 0
 
     def __init__(self, *args, **kwargs):
         """Initialize the database scheduler."""
@@ -279,6 +283,15 @@ class DatabaseScheduler(Scheduler):
             kwargs.get('max_interval')
             or self.app.conf.beat_max_loop_interval
             or DEFAULT_MAX_INTERVAL)
+        # How often to ask the database whether the schedule changed.
+        # Beat ticks once per due task, so checking on every tick costs
+        # one query per task sent (#909). An idle beat already wakes only
+        # every max_interval, so checking at most that often keeps the
+        # longest delay before a change is noticed the same.
+        self.schedule_check_interval = getattr(
+            settings, 'DJANGO_CELERY_BEAT_SCHEDULE_CHECK_INTERVAL', None)
+        if self.schedule_check_interval is None:
+            self.schedule_check_interval = self.max_interval
 
     def setup_schedule(self):
         self.install_default_entries(self.schedule)
@@ -465,6 +478,17 @@ class DatabaseScheduler(Scheduler):
             self._last_timestamp = ts
         return False
 
+    def _change_check_due(self):
+        """Return whether to check the database for schedule changes."""
+        now = monotonic()
+        if (
+            self._last_change_check is not None
+            and now - self._last_change_check < self.schedule_check_interval
+        ):
+            return False
+        self._last_change_check = now
+        return True
+
     def reserve(self, entry):
         new_entry = next(entry)
         # Need to store entry by name, because the entry may change
@@ -551,7 +575,8 @@ class DatabaseScheduler(Scheduler):
             initial = update = True
             self._initial_read = False
             self._last_full_sync = current_time
-        elif self.schedule_changed():
+            self._last_change_check = monotonic()
+        elif self._change_check_due() and self.schedule_changed():
             info('DatabaseScheduler: Schedule changed.')
             update = True
             self._last_full_sync = current_time
