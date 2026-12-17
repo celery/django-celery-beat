@@ -192,7 +192,7 @@ class ModelEntry(ScheduleEntry):
         self.model.last_run_at = self._default_now()
         self.model.total_run_count += 1
         self.model.no_changes = True
-        return self.__class__(self.model)
+        return self.__class__(self.model, app=self.app)
 
     def save(self):
         # Object may not be synchronized, so only
