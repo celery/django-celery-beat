@@ -106,8 +106,38 @@ class PeriodicTaskForm(forms.ModelForm):
         return self._clean_json('kwargs')
 
 
+def _is_admin_read_only():
+    return bool(getattr(settings, 'DJANGO_CELERY_BEAT_ADMIN_READ_ONLY', False))
+
+
+class ReadOnlyAdminMixin:
+    """Restrict admin classes to read-only access when configured."""
+
+    def has_add_permission(self, request, obj=None):
+        if _is_admin_read_only():
+            return False
+        if isinstance(self, admin.options.InlineModelAdmin):
+            return super().has_add_permission(request, obj)
+        return super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        if _is_admin_read_only():
+            return False
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if _is_admin_read_only():
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def get_actions(self, request):
+        if _is_admin_read_only():
+            return {}
+        return super().get_actions(request)
+
+
 @admin.register(PeriodicTask)
-class PeriodicTaskAdmin(admin.ModelAdmin):
+class PeriodicTaskAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Admin-interface for periodic tasks."""
 
     form = PeriodicTaskForm
@@ -274,7 +304,7 @@ class PeriodicTaskAdmin(admin.ModelAdmin):
         )
 
 
-class PeriodicTaskInline(admin.TabularInline):
+class PeriodicTaskInline(ReadOnlyAdminMixin, admin.TabularInline):
     model = PeriodicTask
     fields = ('name', 'task', 'args', 'kwargs')
     readonly_fields = fields
@@ -288,7 +318,7 @@ class PeriodicTaskInline(admin.TabularInline):
         return False
 
 
-class ScheduleAdmin(admin.ModelAdmin):
+class ScheduleAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     inlines = [PeriodicTaskInline]
 
 

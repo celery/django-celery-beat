@@ -2,10 +2,15 @@ from itertools import combinations
 from unittest import mock
 
 import pytest
+from django.contrib.admin.sites import AdminSite
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import RequestFactory, TestCase, override_settings
 
-from django_celery_beat.admin import PeriodicTaskAdmin
+from django_celery_beat.admin import (ClockedScheduleAdmin,
+                                      CrontabScheduleAdmin,
+                                      IntervalScheduleAdmin, PeriodicTaskAdmin,
+                                      PeriodicTaskInline, SolarScheduleAdmin)
 from django_celery_beat.models import (DAYS, ClockedSchedule, CrontabSchedule,
                                        IntervalSchedule, PeriodicTask,
                                        SolarSchedule)
@@ -139,3 +144,54 @@ class DisableTasksTest(TestCase):
             self.assertFalse(periodic_task.enabled)
             self.assertIsNone(periodic_task.last_run_at)
         mock_message_user.assert_called_once()
+
+
+@pytest.mark.django_db
+class ReadOnlyAdminTests(TestCase):
+
+    def setUp(self):
+        self.site = AdminSite()
+        self.factory = RequestFactory()
+        user_model = get_user_model()
+        self.user = user_model.objects.create_superuser(
+            username='admin', email='admin@example.com', password='secret'
+        )
+        self.request = self.factory.get('/admin/')
+        self.request.user = self.user
+        self.interval = IntervalSchedule.objects.create(every=10, period=DAYS)
+        self.task = PeriodicTask.objects.create(
+            name='read_only_task', task='task1', interval=self.interval
+        )
+
+    def _model_admins(self):
+        return [
+            (PeriodicTaskAdmin(PeriodicTask, self.site), self.task),
+            (IntervalScheduleAdmin(IntervalSchedule, self.site), self.interval),
+            (CrontabScheduleAdmin(CrontabSchedule, self.site), None),
+            (ClockedScheduleAdmin(ClockedSchedule, self.site), None),
+            (SolarScheduleAdmin(SolarSchedule, self.site), None),
+        ]
+
+    def test_default_allows_changes_and_actions(self):
+        task_admin = PeriodicTaskAdmin(PeriodicTask, self.site)
+        self.assertTrue(task_admin.has_view_permission(self.request, self.task))
+        self.assertTrue(task_admin.has_add_permission(self.request))
+        self.assertTrue(task_admin.has_change_permission(self.request, self.task))
+        self.assertTrue(task_admin.has_delete_permission(self.request, self.task))
+        self.assertIn('enable_tasks', task_admin.get_actions(self.request))
+
+    @override_settings(DJANGO_CELERY_BEAT_ADMIN_READ_ONLY=True)
+    def test_read_only_disables_mutations_and_actions(self):
+        for model_admin, obj in self._model_admins():
+            with self.subTest(admin=type(model_admin).__name__):
+                self.assertTrue(model_admin.has_view_permission(self.request, obj))
+                self.assertFalse(model_admin.has_add_permission(self.request))
+                self.assertFalse(model_admin.has_change_permission(self.request, obj))
+                self.assertFalse(model_admin.has_delete_permission(self.request, obj))
+                self.assertEqual(model_admin.get_actions(self.request), {})
+
+        inline = PeriodicTaskInline(IntervalSchedule, self.site)
+        self.assertTrue(inline.has_view_permission(self.request, self.interval))
+        self.assertFalse(inline.has_add_permission(self.request, self.interval))
+        self.assertFalse(inline.has_change_permission(self.request, self.interval))
+        self.assertFalse(inline.has_delete_permission(self.request, self.interval))
