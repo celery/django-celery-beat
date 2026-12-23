@@ -148,6 +148,12 @@ class PeriodicTaskAdmin(admin.ModelAdmin):
 
     change_form_template = 'admin/djcelery/change_periodictask_form.html'
 
+    class Media:
+        js = (
+            'admin/js/jquery.init.js',
+            'django_celery_beat/js/periodic_task_change_form.js',
+        )
+
     def changeform_view(self, request, object_id=None, form_url='',
                         extra_context=None):
         extra_context = extra_context or {}
