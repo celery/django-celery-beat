@@ -381,7 +381,9 @@ class DatabaseScheduler(Scheduler):
             crontab__id__in=excluded_hour_task_ids
         )
 
-        return exclude_query
+        # The default cleanup runs at 04:00 in the crontab timezone,
+        # which may fall on a different day in the server timezone.
+        return exclude_query & ~Q(task='celery.backend_cleanup')
 
     def _get_valid_hour_formats(self):
         """
