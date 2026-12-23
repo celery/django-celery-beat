@@ -154,7 +154,7 @@ class ReadOnlyAdminTests(TestCase):
         self.factory = RequestFactory()
         user_model = get_user_model()
         self.user = user_model.objects.create_superuser(
-            username='admin', email='admin@example.com', password='secret'
+            username='admin', email='admin@example.com', password=None
         )
         self.request = self.factory.get('/admin/')
         self.request.user = self.user
