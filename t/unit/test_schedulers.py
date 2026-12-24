@@ -16,6 +16,7 @@ except ImportError:
 from unittest.mock import MagicMock
 
 import pytest
+from celery import Celery
 from celery.schedules import crontab, schedule, solar
 from django.contrib.admin.sites import AdminSite
 from django.contrib.messages.storage.fallback import FallbackStorage
@@ -320,6 +321,17 @@ class test_ModelEntry(SchedulerCase):
         e3 = next(e2)
         assert e3.last_run_at > e2.last_run_at
         assert e3.total_run_count == 1
+
+    def test_next_preserves_explicit_app(self):
+        model = self.create_model_interval(schedule(timedelta(seconds=10)))
+        with Celery('other', set_as_current=False) as app:
+            app.conf.timezone = 'Asia/Tokyo'
+            entry = self.Entry(model, app=app)
+
+            reserved = next(entry)
+
+            assert reserved.app is app
+            assert next(reserved).last_run_at.tzinfo == app.timezone
 
     @override_settings(
         USE_TZ=False,
