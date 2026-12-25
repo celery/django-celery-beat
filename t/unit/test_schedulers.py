@@ -1891,6 +1891,18 @@ class test_model_PeriodicTasks(SchedulerCase):
             transaction.set_rollback(True)
         assert PeriodicTasks.last_change() == before
 
+    def test_change_is_marked_with_autocommit_off(self):
+        m1 = self.create_model_interval(schedule(timedelta(seconds=10)))
+        before = PeriodicTasks.last_change()
+        transaction.set_autocommit(False)
+        try:
+            m1.args = '(23, 24)'
+            m1.save()
+            transaction.commit()
+        finally:
+            transaction.set_autocommit(True)
+        assert PeriodicTasks.last_change() > before
+
 
 @pytest.mark.django_db
 class test_modeladmin_PeriodicTaskAdmin(SchedulerCase):

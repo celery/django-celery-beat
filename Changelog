@@ -9,8 +9,11 @@ Next
 
 - Use the stable Django 6.1 release in the test matrix.
 - Test on Python 3.15 with Django 6.1.
-- Bump the ``PeriodicTasks`` change marker after the transaction commits, so
-  its row lock no longer lasts the whole transaction (#1000).
+- Inside a transaction, bump the ``PeriodicTasks`` change marker after it
+  commits, so its row lock no longer lasts the whole transaction (#1000).
+  ``PeriodicTasks.last_change()`` read in that same transaction, or in a
+  ``TestCase`` without ``captureOnCommitCallbacks(execute=True)``, no longer
+  shows the change.
 
 .. _version-2.9.0:
 
