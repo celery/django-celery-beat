@@ -1,0 +1,474 @@
+msgid ""
+msgstr "Project-Id-Version: django-celery-beat\nLanguage: zh_Hant\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\n"
+
+#: django_celery_beat/admin.py:60
+msgid "Task (registered)"
+msgstr "任務（已註冊）"
+
+#: django_celery_beat/admin.py:64
+msgid "Task (custom)"
+msgstr "任務（自訂）"
+
+#: django_celery_beat/admin.py:81
+msgid "Need name of task"
+msgstr "任務需要名稱"
+
+#: django_celery_beat/admin.py:87 django_celery_beat/models.py:618
+msgid "Only one can be set, in expires and expire_seconds"
+msgstr "expires 與 expire_seconds 只能設定其中一個"
+
+#: django_celery_beat/admin.py:97
+#, python-format
+msgid "Unable to parse JSON: %s"
+msgstr "無法解析 JSON：%s"
+
+#: django_celery_beat/admin.py:125
+msgid "Schedule"
+msgstr "排程"
+
+#: django_celery_beat/admin.py:130
+msgid "Arguments"
+msgstr "參數"
+
+#: django_celery_beat/admin.py:134
+msgid "Execution Options"
+msgstr "執行選項"
+
+#: django_celery_beat/admin.py:179
+#, python-brace-format
+msgid "{0} task{1} {2} successfully {3}"
+msgstr "{0} 個任務{1} {2} 成功{3}"
+
+#: django_celery_beat/admin.py:182 django_celery_beat/admin.py:249
+msgid "was,were"
+msgstr "已"
+
+#: django_celery_beat/admin.py:191
+msgid "Enable selected tasks"
+msgstr "啟用所選任務"
+
+#: django_celery_beat/admin.py:197
+msgid "Disable selected tasks"
+msgstr "停用所選任務"
+
+#: django_celery_beat/admin.py:209
+msgid "Toggle activity of selected tasks"
+msgstr "切換所選任務的啟用狀態"
+
+#: django_celery_beat/admin.py:230
+#, fuzzy, python-brace-format
+msgid "task \"{not_found_task_name}\" not found"
+msgstr "找不到任務「{not_found_task_name}」"
+
+#: django_celery_beat/admin.py:246
+#, python-brace-format
+msgid "{0} task{1} {2} successfully run"
+msgstr "{0} 個任務{1} {2} 成功執行"
+
+#: django_celery_beat/admin.py:252
+msgid "Run selected tasks"
+msgstr "執行所選任務"
+
+#: django_celery_beat/apps.py:13
+msgid "Periodic Tasks"
+msgstr "週期性任務"
+
+#: django_celery_beat/models.py:31
+msgid "Days"
+msgstr "天"
+
+#: django_celery_beat/models.py:32
+msgid "Hours"
+msgstr "小時"
+
+#: django_celery_beat/models.py:33
+msgid "Minutes"
+msgstr "分鐘"
+
+#: django_celery_beat/models.py:34
+msgid "Seconds"
+msgstr "秒"
+
+#: django_celery_beat/models.py:35
+msgid "Microseconds"
+msgstr "微秒"
+
+#: django_celery_beat/models.py:39
+msgid "Day"
+msgstr "天"
+
+#: django_celery_beat/models.py:40
+msgid "Hour"
+msgstr "小時"
+
+#: django_celery_beat/models.py:41
+msgid "Minute"
+msgstr "分鐘"
+
+#: django_celery_beat/models.py:42
+msgid "Second"
+msgstr "秒"
+
+#: django_celery_beat/models.py:43
+msgid "Microsecond"
+msgstr "微秒"
+
+#: django_celery_beat/models.py:47
+msgid "Astronomical dawn"
+msgstr "天文曙光"
+
+#: django_celery_beat/models.py:48
+msgid "Civil dawn"
+msgstr "民用曙光"
+
+#: django_celery_beat/models.py:49
+msgid "Nautical dawn"
+msgstr "航海曙光"
+
+#: django_celery_beat/models.py:50
+msgid "Astronomical dusk"
+msgstr "天文暮光"
+
+#: django_celery_beat/models.py:51
+msgid "Civil dusk"
+msgstr "民用暮光"
+
+#: django_celery_beat/models.py:52
+msgid "Nautical dusk"
+msgstr "航海暮光"
+
+#: django_celery_beat/models.py:53
+msgid "Solar noon"
+msgstr "正午"
+
+#: django_celery_beat/models.py:54
+msgid "Sunrise"
+msgstr "日出"
+
+#: django_celery_beat/models.py:55
+msgid "Sunset"
+msgstr "日落"
+
+#: django_celery_beat/models.py:89
+msgid "Solar Event"
+msgstr "太陽事件"
+
+#: django_celery_beat/models.py:90
+msgid "The type of solar event when the job should run"
+msgstr "工作應執行時的太陽事件類型"
+
+#: django_celery_beat/models.py:94
+msgid "Latitude"
+msgstr "緯度"
+
+#: django_celery_beat/models.py:95
+msgid "Run the task when the event happens at this latitude"
+msgstr "當事件在此緯度發生時執行任務"
+
+#: django_celery_beat/models.py:100
+msgid "Longitude"
+msgstr "經度"
+
+#: django_celery_beat/models.py:101
+msgid "Run the task when the event happens at this longitude"
+msgstr "當事件在此經度發生時執行任務"
+
+#: django_celery_beat/models.py:108
+msgid "solar event"
+msgstr "太陽事件"
+
+#: django_celery_beat/models.py:109
+msgid "solar events"
+msgstr "太陽事件"
+
+#: django_celery_beat/models.py:159
+msgid "Number of Periods"
+msgstr "週期數"
+
+#: django_celery_beat/models.py:160
+msgid "Number of interval periods to wait before running the task again"
+msgstr "再次執行任務前要等待的間隔週期數"
+
+#: django_celery_beat/models.py:166
+msgid "Interval Period"
+msgstr "間隔週期"
+
+#: django_celery_beat/models.py:167
+msgid "The type of period between task runs (Example: days)"
+msgstr "任務每次執行之間的間隔類型（例如：天）"
+
+#: django_celery_beat/models.py:173
+msgid "interval"
+msgstr "間隔"
+
+#: django_celery_beat/models.py:174
+msgid "intervals"
+msgstr "間隔"
+
+#: django_celery_beat/models.py:201
+msgid "every {}"
+msgstr "每 {}"
+
+#: django_celery_beat/models.py:206
+msgid "every {} {}"
+msgstr "每 {} {}"
+
+#: django_celery_beat/models.py:217
+msgid "Clock Time"
+msgstr "指定時間"
+
+#: django_celery_beat/models.py:218
+msgid "Run the task at clocked time"
+msgstr "在指定時間執行任務"
+
+#: django_celery_beat/models.py:224 .\models.py:225
+msgid "clocked"
+msgstr "指定時間"
+
+#: django_celery_beat/models.py:265
+msgid "Minute(s)"
+msgstr "分鐘"
+
+#: django_celery_beat/models.py:267
+msgid "Cron Minutes to Run. Use \"*\" for \"all\". (Example: \"0,30\")"
+msgstr "要執行的 Cron 分鐘。使用「*」代表全部。（例如：「0,30」）"
+
+#: django_celery_beat/models.py:272
+msgid "Hour(s)"
+msgstr "小時"
+
+#: django_celery_beat/models.py:274
+msgid "Cron Hours to Run. Use \"*\" for \"all\". (Example: \"8,20\")"
+msgstr "要執行的 Cron 小時。使用「*」代表全部。（例如：「8,20」）"
+
+#: django_celery_beat/models.py:279
+msgid "Day(s) Of The Month"
+msgstr "每月第幾天"
+
+#: django_celery_beat/models.py:281
+msgid "Cron Days Of The Month to Run. Use \"*\" for \"all\". (Example: \"1,15\")"
+msgstr "要執行的每月日期。使用「*」代表全部。（例如：「1,15」）"
+
+#: django_celery_beat/models.py:287
+msgid "Month(s) Of The Year"
+msgstr "每年第幾個月"
+
+#: django_celery_beat/models.py:289
+msgid "Cron Months (1-12) Of The Year to Run. Use \"*\" for \"all\". (Example: \"1,12\")"
+msgstr "要執行的月份（1-12）。使用「*」代表全部。（例如：「1,12」）"
+
+#: django_celery_beat/models.py:295
+msgid "Day(s) Of The Week"
+msgstr "每週第幾天"
+
+#: django_celery_beat/models.py:297
+msgid "Cron Days Of The Week to Run. Use \"*\" for \"all\", Sunday is 0 or 7, Monday is 1. (Example: \"0,5\")"
+msgstr "要執行的星期幾。使用「*」代表全部，星期日為 0 或 7，星期一為 1。（例如：「0,5」）"
+
+#: django_celery_beat/models.py:305
+msgid "Cron Timezone"
+msgstr "Cron 時區"
+
+#: django_celery_beat/models.py:307
+msgid "Timezone to Run the Cron Schedule on. Default is UTC."
+msgstr "執行 Cron 排程的時區，預設為 UTC。"
+
+#: django_celery_beat/models.py:313
+msgid "crontab"
+msgstr "crontab 排程"
+
+#: django_celery_beat/models.py:314
+msgid "crontabs"
+msgstr "crontab 排程"
+
+#: django_celery_beat/models.py:392
+msgid "periodic task track"
+msgstr "週期性任務追蹤"
+
+#: django_celery_beat/models.py:393
+msgid "periodic task tracks"
+msgstr "週期性任務追蹤"
+
+#: django_celery_beat/models.py:417
+msgid "Name"
+msgstr "名稱"
+
+#: django_celery_beat/models.py:418
+msgid "Short Description For This Task"
+msgstr "此任務的簡短說明"
+
+#: django_celery_beat/models.py:423
+msgid "The Name of the Celery Task that Should be Run.  (Example: \"proj.tasks.import_contacts\")"
+msgstr "要執行的 Celery 任務名稱。（例如：「proj.tasks.import_contacts」）"
+
+#: django_celery_beat/models.py:431
+msgid "Interval Schedule"
+msgstr "間隔排程"
+
+#: django_celery_beat/models.py:432
+msgid "Interval Schedule to run the task on.  Set only one schedule type, leave the others null."
+msgstr "執行任務的間隔排程。只設定一種排程類型，其餘留空。"
+
+#: django_celery_beat/models.py:437
+msgid "Crontab Schedule"
+msgstr "Crontab 排程"
+
+#: django_celery_beat/models.py:438
+msgid "Crontab Schedule to run the task on.  Set only one schedule type, leave the others null."
+msgstr "執行任務的 Crontab 排程。只設定一種排程類型，其餘留空。"
+
+#: django_celery_beat/models.py:443
+msgid "Solar Schedule"
+msgstr "太陽排程"
+
+#: django_celery_beat/models.py:444
+msgid "Solar Schedule to run the task on.  Set only one schedule type, leave the others null."
+msgstr "執行任務的太陽排程。只設定一種排程類型，其餘留空。"
+
+#: django_celery_beat/models.py:449
+msgid "Clocked Schedule"
+msgstr "指定時間排程"
+
+#: django_celery_beat/models.py:450
+msgid "Clocked Schedule to run the task on.  Set only one schedule type, leave the others null."
+msgstr "執行任務的指定時間排程。只設定一種排程類型，其餘留空。"
+
+#: django_celery_beat/models.py:456
+msgid "Positional Arguments"
+msgstr "位置參數"
+
+#: django_celery_beat/models.py:458
+msgid "JSON encoded positional arguments (Example: [\"arg1\", \"arg2\"])"
+msgstr "JSON 編碼的位置參數（例如：[\"arg1\", \"arg2\"]）"
+
+#: django_celery_beat/models.py:463
+msgid "Keyword Arguments"
+msgstr "關鍵字參數"
+
+#: django_celery_beat/models.py:465
+msgid "JSON encoded keyword arguments (Example: {\"argument\": \"value\"})"
+msgstr "JSON 編碼的關鍵字參數（例如：{\"argument\": \"value\"}）"
+
+#: django_celery_beat/models.py:471
+msgid "Queue Override"
+msgstr "佇列覆寫"
+
+#: django_celery_beat/models.py:473
+msgid "Queue defined in CELERY_TASK_QUEUES. Leave None for default queuing."
+msgstr "在 CELERY_TASK_QUEUES 中定義的佇列。留空（None）則使用預設佇列。"
+
+#: django_celery_beat/models.py:482
+msgid "Exchange"
+msgstr "交換器"
+
+#: django_celery_beat/models.py:483
+msgid "Override Exchange for low-level AMQP routing"
+msgstr "覆寫用於低階 AMQP 路由的交換器"
+
+#: django_celery_beat/models.py:487
+msgid "Routing Key"
+msgstr "路由鍵"
+
+#: django_celery_beat/models.py:488
+msgid "Override Routing Key for low-level AMQP routing"
+msgstr "覆寫用於低階 AMQP 路由的路由鍵"
+
+#: django_celery_beat/models.py:492
+msgid "AMQP Message Headers"
+msgstr "AMQP 訊息標頭"
+
+#: django_celery_beat/models.py:493
+msgid "JSON encoded message headers for the AMQP message."
+msgstr "AMQP 訊息的 JSON 編碼標頭。"
+
+#: django_celery_beat/models.py:499
+msgid "Priority"
+msgstr "優先級"
+
+#: django_celery_beat/models.py:501
+msgid "Priority Number between 0 and 255. Supported by: RabbitMQ, Redis (priority reversed, 0 is highest)."
+msgstr "優先級數字，介於 0 至 255 之間。支援：RabbitMQ、Redis（優先級相反，0 為最高）。"
+
+#: django_celery_beat/models.py:506
+msgid "Expires Datetime"
+msgstr "到期日期時間"
+
+#: django_celery_beat/models.py:508
+msgid "Datetime after which the schedule will no longer trigger the task to run"
+msgstr "排程不再觸發任務執行的日期時間"
+
+#: django_celery_beat/models.py:513
+msgid "Expires timedelta with seconds"
+msgstr "到期時間差（秒）"
+
+#: django_celery_beat/models.py:515
+msgid "Timedelta with seconds which the schedule will no longer trigger the task to run"
+msgstr "經過此秒數後，排程將不再觸發任務執行"
+
+#: django_celery_beat/models.py:521
+msgid "One-off Task"
+msgstr "一次性任務"
+
+#: django_celery_beat/models.py:523
+msgid "If True, the schedule will only run the task a single time"
+msgstr "若為 True，排程只會執行任務一次"
+
+#: django_celery_beat/models.py:527
+msgid "Start Datetime"
+msgstr "開始日期時間"
+
+#: django_celery_beat/models.py:529
+msgid "Datetime when the schedule should begin triggering the task to run"
+msgstr "排程開始觸發任務執行的日期時間"
+
+#: django_celery_beat/models.py:534
+msgid "Enabled"
+msgstr "已啟用"
+
+#: django_celery_beat/models.py:535
+msgid "Set to False to disable the schedule"
+msgstr "設為 False 以停用排程"
+
+#: django_celery_beat/models.py:540
+msgid "Last Run Datetime"
+msgstr "上次執行日期時間"
+
+#: django_celery_beat/models.py:542
+msgid "Datetime that the schedule last triggered the task to run. Reset to None if enabled is set to False."
+msgstr "排程上次觸發任務執行的日期時間。若 enabled 設為 False，將重設為 None。"
+
+#: django_celery_beat/models.py:547
+msgid "Total Run Count"
+msgstr "總執行次數"
+
+#: django_celery_beat/models.py:549
+msgid "Running count of how many times the schedule has triggered the task"
+msgstr "排程已觸發任務執行的累計次數"
+
+#: django_celery_beat/models.py:554
+msgid "Last Modified"
+msgstr "最後修改"
+
+#: django_celery_beat/models.py:555
+msgid "Datetime that this PeriodicTask was last modified"
+msgstr "此 PeriodicTask 最後修改的日期時間"
+
+#: django_celery_beat/models.py:559
+msgid "Description"
+msgstr "說明"
+
+#: django_celery_beat/models.py:561
+msgid "Detailed description about the details of this Periodic Task"
+msgstr "此週期性任務的詳細說明"
+
+#: django_celery_beat/models.py:570
+msgid "periodic task"
+msgstr "週期性任務"
+
+#: django_celery_beat/models.py:571
+msgid "periodic tasks"
+msgstr "週期性任務"
+
+#: django_celery_beat/templates/admin/djcelery/change_list.html:6
+msgid "Home"
+msgstr "首頁"
