@@ -20,6 +20,7 @@ from celery.schedules import crontab, schedule, solar
 from django.contrib.admin.sites import AdminSite
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
 from django.db.utils import DatabaseError
 from django.test import RequestFactory, override_settings
 from django.utils import timezone
@@ -702,6 +703,7 @@ class test_DatabaseSchedulerFromAppConf(SchedulerCase):
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures('transactional_db')
 class test_DatabaseScheduler(SchedulerCase):
     Scheduler = TrackingScheduler
 
@@ -1856,6 +1858,7 @@ class test_models(SchedulerCase):
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures('transactional_db')
 class test_model_PeriodicTasks(SchedulerCase):
 
     def test_track_changes(self):
@@ -1869,6 +1872,36 @@ class test_model_PeriodicTasks(SchedulerCase):
         y = PeriodicTasks.last_change()
         assert y
         assert y > x
+
+    def test_change_is_marked_when_the_transaction_commits(self):
+        m1 = self.create_model_interval(schedule(timedelta(seconds=10)))
+        before = PeriodicTasks.last_change()
+        with transaction.atomic():
+            m1.args = '(23, 24)'
+            m1.save()
+            assert PeriodicTasks.last_change() == before
+        assert PeriodicTasks.last_change() > before
+
+    def test_rolled_back_change_is_not_marked(self):
+        m1 = self.create_model_interval(schedule(timedelta(seconds=10)))
+        before = PeriodicTasks.last_change()
+        with transaction.atomic():
+            m1.args = '(23, 24)'
+            m1.save()
+            transaction.set_rollback(True)
+        assert PeriodicTasks.last_change() == before
+
+    def test_change_is_marked_with_autocommit_off(self):
+        m1 = self.create_model_interval(schedule(timedelta(seconds=10)))
+        before = PeriodicTasks.last_change()
+        transaction.set_autocommit(False)
+        try:
+            m1.args = '(23, 24)'
+            m1.save()
+            transaction.commit()
+        finally:
+            transaction.set_autocommit(True)
+        assert PeriodicTasks.last_change() > before
 
 
 @pytest.mark.django_db

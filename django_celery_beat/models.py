@@ -23,7 +23,7 @@ except ImportError:  # pragma: no cover
 from django.conf import settings
 from django.core.exceptions import MultipleObjectsReturned, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, router, transaction
 from django.utils.translation import gettext_lazy as _
 
 from . import querysets, validators
@@ -433,11 +433,22 @@ class PeriodicTasks(models.Model):
     @classmethod
     def changed(cls, instance, **kwargs):
         if not instance.no_changes:
-            cls.update_changed()
+            cls.update_changed(**kwargs)
 
     @classmethod
     def update_changed(cls, **kwargs):
-        cls.objects.update_or_create(ident=1, defaults={'last_update': now()})
+        # Inside atomic(), bump on commit, when beat can see it anyway, so the
+        # row is locked for one UPDATE instead of the whole transaction (#1000).
+        using = kwargs.get('using') or router.db_for_write(cls)
+        if transaction.get_connection(using).in_atomic_block:
+            transaction.on_commit(cls._bump, using=using)
+        else:
+            cls._bump()
+
+    @classmethod
+    def _bump(cls):
+        if not cls.objects.filter(ident=1).update(last_update=now()):
+            cls.objects.get_or_create(ident=1, defaults={'last_update': now()})
 
     @classmethod
     def last_change(cls):

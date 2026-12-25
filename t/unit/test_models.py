@@ -242,7 +242,8 @@ class OneToOneRelTestCase(TestCase):
         )
         not_changed_dt = PeriodicTasks.last_change()
         o2o_to_periodic_tasks.enabled = True  # Change something on instance.
-        o2o_to_periodic_tasks.save()
+        with self.captureOnCommitCallbacks(execute=True):
+            o2o_to_periodic_tasks.save()
         has_changed_dt = PeriodicTasks.last_change()
         self.assertTrue(
             not_changed_dt != has_changed_dt,
@@ -258,7 +259,8 @@ class OneToOneRelTestCase(TestCase):
             interval=self.interval_schedule
         )
         not_changed_dt = PeriodicTasks.last_change()
-        o2o_to_periodic_tasks.delete()
+        with self.captureOnCommitCallbacks(execute=True):
+            o2o_to_periodic_tasks.delete()
         has_changed_dt = PeriodicTasks.last_change()
         self.assertTrue(
             not_changed_dt != has_changed_dt,
