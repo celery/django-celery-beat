@@ -4,6 +4,7 @@ try:
 except ImportError:
     from backports.zoneinfo import available_timezones
 
+from calendar import monthrange
 from datetime import timedelta
 
 import timezone_field
@@ -67,6 +68,12 @@ SOLAR_SCHEDULES = [
     ("sunrise", _("Sunrise")),
     ("sunset", _("Sunset")),
 ]
+
+
+def _date_never_exists(days, months):
+    """Whether none of the months has one of the days, e.g. February 31st."""
+    # 2000 is a leap year: February 29th is a valid date
+    return all(min(days) > monthrange(2000, month)[1] for month in months)
 
 
 def cronexp(field):
@@ -372,6 +379,22 @@ class CrontabSchedule(models.Model):
             cronexp(self.day_of_week), str(self.timezone)
         )
 
+    def clean(self):
+        super().clean()
+        try:
+            # Parsed one at a time: Celery 5.7 rejects the combination itself
+            days = schedules.crontab(
+                day_of_month=self.day_of_month).day_of_month
+            months = schedules.crontab(
+                month_of_year=self.month_of_year).month_of_year
+        except (ValueError, schedules.ParseException):
+            # Already reported by the validators of these fields
+            return
+        if _date_never_exists(days, months):
+            raise ValidationError(
+                _('None of the selected months has the selected day(s).')
+            )
+
     @property
     def schedule(self):
         crontab = schedules.crontab(
@@ -381,6 +404,10 @@ class CrontabSchedule(models.Model):
             day_of_month=self.day_of_month,
             month_of_year=self.month_of_year,
         )
+        if _date_never_exists(crontab.day_of_month, crontab.month_of_year):
+            # Celery < 5.7 accepts it, then raises RuntimeError when looking
+            # for the next run, which would stop beat for all tasks
+            raise ValueError(f'Crontab {self} never runs')
         if getattr(settings, 'DJANGO_CELERY_BEAT_TZ_AWARE', True):
             crontab = TzAwareCrontab(
                 minute=self.minute,
