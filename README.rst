@@ -186,6 +186,12 @@ of a ``30 * * * *`` (execute 30 minutes past every hour) crontab entry you speci
 
 The crontab schedule is linked to a specific timezone using the 'timezone' input parameter.
 
+Saving a ``CrontabSchedule`` checks the text of the fields being written
+with Celery's crontab parser. Invalid expressions raise Django's
+``ValidationError`` before the write. Use comma-separated text such as
+``day_of_week='1,2,3'`` instead of a Python list. Bulk writes, raw fixture
+loads and database expressions bypass this check.
+
 Then to create a periodic task using this schedule, use the same approach as
 the interval-based periodic task earlier in this document, but instead
 of ``interval=schedule``, specify ``crontab=schedule``:
