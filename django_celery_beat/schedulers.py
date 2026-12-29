@@ -200,7 +200,19 @@ class ModelEntry(ScheduleEntry):
         obj = type(self.model)._default_manager.get(pk=self.model.pk)
         for field in self.save_fields:
             setattr(obj, field, getattr(self.model, field))
-        obj.save()
+        # no_changes is not a column. date_changed is auto_now, which
+        # update_fields only refreshes when it is listed.
+        update_fields = [
+            field for field in self.save_fields if field != 'no_changes'
+        ] + ['date_changed']
+        try:
+            # A savepoint, so the transaction stays usable if the save fails.
+            with transaction.atomic(using=obj._state.db):
+                obj.save(update_fields=update_fields)
+        except DatabaseError:
+            # The task was deleted after the get() above: nothing to save.
+            if type(obj)._default_manager.filter(pk=obj.pk).exists():
+                raise
 
     @classmethod
     def to_model_schedule(cls, schedule):

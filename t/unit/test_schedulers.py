@@ -1056,6 +1056,58 @@ class test_DatabaseScheduler(SchedulerCase):
         assert e3.last_run_at == e2.last_run_at
         assert e3.args == [16, 16]
 
+    def _delete_m2_after_sync_reads_it(self):
+        """Patch the manager so m2 is deleted between save()'s get() and save."""
+        manager = PeriodicTask._default_manager
+        real_get = manager.get
+
+        def get_then_delete(*args, **kwargs):
+            task = real_get(*args, **kwargs)
+            if task.pk == self.m2.pk:
+                PeriodicTask.objects.filter(pk=task.pk).delete()
+            return task
+
+        return patch.object(manager, 'get', side_effect=get_then_delete)
+
+    def test_sync_does_not_create_a_task_deleted_during_the_sync_again(self):
+        self.s.reserve(self.s.schedule[self.m2.name])
+
+        with self._delete_m2_after_sync_reads_it():
+            self.s.sync()
+
+        assert PeriodicTask.objects.filter(name=self.m2.name).count() == 0
+
+    def test_sync_saves_the_other_tasks_when_one_was_deleted(self):
+        self.s.reserve(self.s.schedule[self.m1.name])
+        self.s.reserve(self.s.schedule[self.m2.name])
+        m1_last_run_at = self.s.schedule[self.m1.name].model.last_run_at
+
+        with self._delete_m2_after_sync_reads_it():
+            self.s.sync()
+
+        m1 = PeriodicTask.objects.get(pk=self.m1.pk)
+        assert m1.last_run_at == m1_last_run_at
+        assert m1.total_run_count == 1
+        assert self.s._dirty == set()
+
+    def test_task_enabled_again_after_a_sync_waits_for_its_interval(self):
+        # Beat sends m2 (every 20 minutes), last edited a day ago.
+        yesterday = timezone.now() - timedelta(days=1)
+        PeriodicTask.objects.filter(pk=self.m2.pk).update(
+            date_changed=yesterday)
+        self.s.reserve(self.s.schedule[self.m2.name])
+        # Before the next sync, the admin's "Disable" action runs.
+        PeriodicTask.objects.filter(pk=self.m2.pk).update(
+            enabled=False, last_run_at=None)
+
+        self.s.sync()
+
+        # The admin's "Enable" action runs.
+        PeriodicTask.objects.filter(pk=self.m2.pk).update(enabled=True)
+        entry = self.s.Entry(
+            PeriodicTask.objects.get(pk=self.m2.pk), app=self.app)
+        assert entry.is_due().is_due is False
+
     def test_database_error_during_sync_does_not_redispatch_task_on_next_tick(self):
         # Disable m1 - its 10s interval would outrace m2 to the heap top
         # on slow runs
