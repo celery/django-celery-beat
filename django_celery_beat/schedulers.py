@@ -267,6 +267,7 @@ class DatabaseScheduler(Scheduler):
     _schedule = None
     _last_timestamp = None
     _initial_read = True
+    _change_marker_missing = False
     _heap_invalidated = False
     _last_full_sync = None
 
@@ -459,10 +460,17 @@ class DatabaseScheduler(Scheduler):
             return False
 
         try:
-            if ts and ts > (last or ts):
+            # A missing marker at the initial read means no task had
+            # ever been saved, so the marker appearing at all is the
+            # first change. Otherwise the first check only records
+            # the current marker, as before.
+            if ts and (last is not None and ts > last
+                       or last is None and self._change_marker_missing):
                 return True
         finally:
             self._last_timestamp = ts
+            if ts is not None:
+                self._change_marker_missing = False
         return False
 
     def reserve(self, entry):
@@ -581,4 +589,10 @@ class DatabaseScheduler(Scheduler):
                 debug('Current schedule:\n%s', '\n'.join(
                     repr(entry) for entry in self._schedule.values()),
                 )
+        if initial:
+            # The initial read may itself create the marker row (the
+            # backend cleanup entry). It is still missing only when
+            # no task has ever been saved.
+            self._change_marker_missing = (
+                self.Changes.last_change() is None)
         return self._schedule
