@@ -1475,6 +1475,25 @@ class test_DatabaseScheduler(SchedulerCase):
             assert task_outside.id in excluded_tasks
 
     @pytest.mark.django_db
+    @patch('django_celery_beat.schedulers.aware_now')
+    def test_backend_cleanup_outside_server_hour_window(self, mock_now):
+        mock_now.return_value = datetime(2023, 1, 1, 12, tzinfo=ZoneInfo('UTC'))
+        # 04:00 in Melbourne is 17:00 UTC on the previous day.
+        cron = CrontabSchedule.objects.create(
+            minute='0', hour='4', timezone='Australia/Melbourne'
+        )
+        cleanup = self.create_model(task='celery.backend_cleanup', crontab=cron)
+        cleanup.save()
+        other = self.create_model(crontab=cron)
+        other.save()
+
+        excluded = PeriodicTask.objects.filter(
+            self.s._get_crontab_exclude_query()
+        )
+        assert other in excluded
+        assert cleanup not in excluded
+
+    @pytest.mark.django_db
     def test_crontab_special_hour_four(self):
         """
         Test that schedules with hour=4 are always included, regardless of
