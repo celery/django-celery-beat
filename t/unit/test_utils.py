@@ -2,7 +2,7 @@ import pytest
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from django_celery_beat.utils import aware_now
+from django_celery_beat.utils import aware_now, now
 
 
 @pytest.mark.django_db
@@ -28,3 +28,8 @@ class TestUtils(TestCase):
             result = aware_now()
             assert timezone.is_aware(result)
             assert str(result.tzinfo) == "UTC"
+
+    def test_now_with_use_tz_false(self):
+        """Test now when USE_TZ is False"""
+        with override_settings(USE_TZ=False):
+            assert timezone.is_naive(now())
