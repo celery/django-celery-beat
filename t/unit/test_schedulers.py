@@ -984,6 +984,27 @@ class test_DatabaseScheduler(SchedulerCase):
         with pytest.raises(KeyError):
             self.s.schedule.__getitem__(self.m3.name)
 
+    def test_first_task_added_to_empty_database_is_detected(self):
+        # With result_expires off, no PeriodicTasks row exists until the
+        # first task is saved, so the initial read stores no timestamp.
+        # That first save must still count as a schedule change.
+        PeriodicTask.objects.all().delete()
+        PeriodicTasks.objects.all().delete()
+        result_expires = self.app.conf.result_expires
+        self.app.conf.result_expires = None
+        try:
+            scheduler = self.Scheduler(app=self.app)
+            assert scheduler.schedule == {}
+
+            interval = IntervalSchedule.objects.create(
+                every=10, period='seconds')
+            PeriodicTask.objects.create(
+                name='first', task='demo.first', interval=interval)
+
+            assert 'first' in scheduler.schedule
+        finally:
+            self.app.conf.result_expires = result_expires
+
     def test_should_sync(self):
         assert self.s.should_sync()
         self.s._last_sync = monotonic()
