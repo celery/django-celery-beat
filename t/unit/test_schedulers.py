@@ -706,9 +706,13 @@ class test_DatabaseScheduler(SchedulerCase):
     Scheduler = TrackingScheduler
 
     @pytest.fixture(autouse=True)
-    def setup_scheduler(self, app):
+    def setup_scheduler(self, app, settings):
         self.app = app
         self.app.conf.beat_schedule = {}
+        # These tests change the database and expect the next access to
+        # the schedule to see it, so check for changes on every access.
+        # test_DatabaseScheduler_change_checks covers the default throttle.
+        settings.DJANGO_CELERY_BEAT_SCHEDULE_CHECK_INTERVAL = 0
 
         self.m1 = self.create_model_interval(
             schedule(timedelta(seconds=10)))
@@ -1856,6 +1860,77 @@ class test_models(SchedulerCase):
 
 
 @pytest.mark.django_db
+class test_DatabaseScheduler_change_checks(SchedulerCase):
+    """How often the scheduler asks the database for changes (#909)."""
+
+    @pytest.fixture(autouse=True)
+    def setup_scheduler(self, app, monkeypatch):
+        self.app = app
+        self.app.conf.beat_schedule = {}
+        self.m1 = self.create_model_interval(schedule(timedelta(seconds=10)))
+        self.m1.save()
+        self.clock = 1000.0
+        monkeypatch.setattr(schedulers, 'monotonic', lambda: self.clock)
+
+    def test_default_interval_is_max_interval(self):
+        s = schedulers.DatabaseScheduler(app=self.app)
+        assert s.schedule_check_interval == s.max_interval == 5
+
+    def test_follows_beat_max_loop_interval(self):
+        self.app.conf.beat_max_loop_interval = 30
+        s = schedulers.DatabaseScheduler(app=self.app)
+        assert s.schedule_check_interval == 30
+
+    @override_settings(DJANGO_CELERY_BEAT_SCHEDULE_CHECK_INTERVAL=2)
+    def test_setting_overrides_interval(self):
+        s = schedulers.DatabaseScheduler(app=self.app)
+        assert s.schedule_check_interval == 2
+
+    def test_no_queries_between_checks(self, django_assert_num_queries):
+        s = schedulers.DatabaseScheduler(app=self.app)
+        with django_assert_num_queries(0):
+            for _ in range(20):
+                s.schedule
+
+    def test_checks_at_most_once_per_interval(self, monkeypatch):
+        s = schedulers.DatabaseScheduler(app=self.app)
+        checks = []
+        monkeypatch.setattr(s, 'schedule_changed',
+                            lambda: checks.append(self.clock) or False)
+        for _ in range(3):
+            s.schedule
+        assert checks == []
+
+        self.clock += 5
+        for _ in range(3):
+            s.schedule
+        assert checks == [1005.0]
+
+        self.clock += 4.9
+        s.schedule
+        assert checks == [1005.0]
+
+        self.clock += 0.1
+        s.schedule
+        assert checks == [1005.0, 1010.0]
+
+    def test_change_is_picked_up_after_interval(self):
+        s = schedulers.DatabaseScheduler(app=self.app)
+        self.m1.args = '[16, 16]'
+        self.m1.save()
+        assert s.schedule[self.m1.name].args == [2, 2]
+
+        self.clock += s.schedule_check_interval
+        assert s.schedule[self.m1.name].args == [16, 16]
+
+    @override_settings(DJANGO_CELERY_BEAT_SCHEDULE_CHECK_INTERVAL=0)
+    def test_interval_zero_checks_on_every_access(self):
+        s = schedulers.DatabaseScheduler(app=self.app)
+        self.m1.args = '[16, 16]'
+        self.m1.save()
+        assert s.schedule[self.m1.name].args == [16, 16]
+
+
 class test_model_PeriodicTasks(SchedulerCase):
 
     def test_track_changes(self):
