@@ -702,6 +702,34 @@ class test_DatabaseSchedulerFromAppConf(SchedulerCase):
 
 
 @pytest.mark.django_db
+class test_DatabaseSchedulerStartup(SchedulerCase):
+
+    @pytest.mark.parametrize('result_expires', [None, 0])
+    def test_first_task_after_empty_start(self, app, result_expires):
+        app.conf.result_expires = result_expires
+        scheduler = TrackingScheduler(app=app)
+        assert not scheduler.schedule
+        assert PeriodicTasks.last_change() is None
+
+        task = self.create_model_interval(schedule(timedelta(seconds=10)))
+        task.save()
+
+        loaded = scheduler.schedule
+        assert task.name in loaded
+        assert scheduler.schedule is loaded
+        assert scheduler.flushed == 2
+
+    def test_existing_tasks_are_not_reloaded_on_start(self, app):
+        app.conf.result_expires = None
+        task = self.create_model_interval(schedule(timedelta(seconds=10)))
+        task.save()
+
+        scheduler = TrackingScheduler(app=app)
+        assert task.name in scheduler.schedule
+        assert scheduler.flushed == 1
+
+
+@pytest.mark.django_db
 class test_DatabaseScheduler(SchedulerCase):
     Scheduler = TrackingScheduler
 
