@@ -888,6 +888,21 @@ class test_DatabaseScheduler(SchedulerCase):
         assert {self.m1.name, self.m2.name, self.m3.name} <= set(sched)
         assert self._unloadable_errors(caplog, m.name)
 
+    def test_tick_with_crontab_that_never_runs(self, caplog):
+        # See: https://github.com/celery/django-celery-beat/issues/748
+        cron = CrontabSchedule.objects.create(
+            minute='*', hour='*', day_of_month='31', month_of_year='2')
+        m = self.create_model(crontab=cron)
+        m.save()
+
+        with caplog.at_level(logging.DEBUG):
+            self.s.tick()
+
+        assert m.name not in self.s.schedule
+        assert {self.m1.name, self.m2.name, self.m3.name} <= set(
+            self.s.schedule)
+        assert self._unloadable_errors(caplog, m.name)
+
     def test_all_as_schedule_skips_unloadable_task_keeps_others(self):
         m = self.create_model_interval(
             schedule(timedelta(seconds=10)), headers="{'x': 1}")

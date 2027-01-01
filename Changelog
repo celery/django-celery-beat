@@ -9,6 +9,9 @@ Next
 
 - Use the stable Django 6.1 release in the test matrix.
 - Test on Python 3.15 with Django 6.1.
+- Reject crontabs with a date that doesn't exist, e.g. February 31st, in the
+  admin. With Celery < 5.7, an existing one no longer stops beat: an error is
+  logged and the task is skipped.
 
 .. _version-2.9.0:
 

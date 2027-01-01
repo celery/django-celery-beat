@@ -111,6 +111,35 @@ class CrontabScheduleTestCase(TestCase, TestDuplicatesMixin):
         schedule = schedules.crontab(hour="4")
         self._test_duplicate_schedules(CrontabSchedule, kwargs, schedule)
 
+    def test_date_that_does_not_exist(self):
+        # See: https://github.com/celery/django-celery-beat/issues/748
+        for day_of_month, month_of_year in [
+            ("31", "2"), ("30,31", "2"), ("31", "2,4,6,9,11"),
+        ]:
+            with self.subTest(day=day_of_month, month=month_of_year):
+                crontab = CrontabSchedule(
+                    day_of_month=day_of_month, month_of_year=month_of_year)
+                with self.assertRaises(ValidationError):
+                    crontab.full_clean()
+                with self.assertRaises(ValueError):
+                    crontab.schedule  # noqa: B018
+
+    def test_date_that_exists(self):
+        for day_of_month, month_of_year in [
+            ("29", "2"), ("28-31", "2"), ("31", "2,3"), ("31", "*"),
+            ("*", "2"), ("*", "*"),
+        ]:
+            with self.subTest(day=day_of_month, month=month_of_year):
+                crontab = CrontabSchedule(
+                    day_of_month=day_of_month, month_of_year=month_of_year)
+                crontab.full_clean()
+                assert crontab.schedule
+
+    def test_invalid_day_is_reported_once(self):
+        with self.assertRaises(ValidationError) as cm:
+            CrontabSchedule(day_of_month="32", month_of_year="2").full_clean()
+        assert list(cm.exception.message_dict) == ["day_of_month"]
+
 
 class SolarScheduleTestCase(TestCase):
     EVENT_CHOICES = SolarSchedule._meta.get_field("event").choices
