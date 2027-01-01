@@ -34,6 +34,7 @@ from .utils import NEVER_CHECK_TIMEOUT, aware_now, now
 # changes to the schedule into account.
 DEFAULT_MAX_INTERVAL = 5  # seconds
 SCHEDULE_SYNC_MAX_INTERVAL = 300  # 5 minutes
+_UNSET = object()
 
 ADD_ENTRY_ERROR = """\
 Cannot add entry %r to database schedule: %r. Contents: %r
@@ -265,7 +266,7 @@ class DatabaseScheduler(Scheduler):
     Changes = PeriodicTasks
 
     _schedule = None
-    _last_timestamp = None
+    _last_timestamp = _UNSET
     _initial_read = True
     _heap_invalidated = False
     _last_full_sync = None
@@ -458,12 +459,12 @@ class DatabaseScheduler(Scheduler):
             )
             return False
 
-        try:
-            if ts and ts > (last or ts):
-                return True
-        finally:
-            self._last_timestamp = ts
-        return False
+        self._last_timestamp = ts
+        # The first poll sets the baseline. None means we already polled
+        # an empty table, so the first timestamp is itself a change.
+        if last is _UNSET:
+            return False
+        return ts is not None and (last is None or ts > last)
 
     def reserve(self, entry):
         new_entry = next(entry)
