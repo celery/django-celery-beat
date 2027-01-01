@@ -9,6 +9,8 @@ Next
 
 - Use the stable Django 6.1 release in the test matrix.
 - Test on Python 3.15 with Django 6.1.
+- Move the periodic task change form's inline script to a static file so
+  the admin works under a Content Security Policy without ``'unsafe-inline'``.
 
 .. _version-2.9.0:
 
