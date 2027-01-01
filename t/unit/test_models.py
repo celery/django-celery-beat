@@ -92,6 +92,23 @@ class TestDuplicatesMixin:
 class CrontabScheduleTestCase(TestCase, TestDuplicatesMixin):
     FIRST_VALID_TIMEZONE = available_timezones().pop()
 
+    def test_create_rejects_invalid_crontab_fields(self):
+        for options in ({"minute": "60"}, {"minute": "1,,2"}, {"hour": None},
+                        {"day_of_week": [1, 2, 3]}):
+            with self.subTest(options=options), self.assertRaises(ValidationError):
+                CrontabSchedule.objects.create(**options)
+        self.assertFalse(CrontabSchedule.objects.exists())
+
+    def test_save_validates_only_the_fields_being_written(self):
+        cron = CrontabSchedule.objects.create(day_of_week="mon-sun")
+        cron.hour = "24"
+        cron.minute = "15"
+        cron.save(update_fields=["minute"])
+        with self.assertRaises(ValidationError):
+            cron.save(update_fields=["hour"])
+        cron.refresh_from_db()
+        self.assertEqual((cron.minute, cron.hour), ("15", "*"))
+
     def test_default_timezone_without_settings_config(self):
         assert crontab_schedule_celery_timezone() == "UTC"
 
@@ -281,7 +298,7 @@ class HumanReadableTestCase(TestCase):
 
     def test_invalid(self):
         """Invalid crontab display."""
-        cron = CrontabSchedule.objects.create(
+        cron = CrontabSchedule(
             hour="2",
             minute="0",
             day_of_week="xxx",

@@ -863,9 +863,9 @@ class test_DatabaseScheduler(SchedulerCase):
         assert self._unloadable_errors(caplog, m.name)
 
     def test_all_as_schedule_logs_task_with_invalid_crontab(self, caplog):
-        # A list saved through the ORM is stored as its str() (#433).
-        cron = CrontabSchedule.objects.create(
-            minute='0', hour='*', day_of_week=[1, 2, 3])
+        # Simulate a list stored as its str() before save validation (#433).
+        cron = CrontabSchedule.objects.create(minute='0', hour='*')
+        CrontabSchedule.objects.filter(pk=cron.pk).update(day_of_week=[1, 2, 3])
         m = self.create_model(crontab=cron)
         m.save()
 
@@ -877,7 +877,8 @@ class test_DatabaseScheduler(SchedulerCase):
 
     def test_all_as_schedule_logs_task_with_unparsable_crontab(self, caplog):
         # crontab_parser raises ParseException, which is not a ValueError.
-        cron = CrontabSchedule.objects.create(minute='1,,2', hour='*')
+        cron = CrontabSchedule.objects.create(hour='*')
+        CrontabSchedule.objects.filter(pk=cron.pk).update(minute='1,,2')
         m = self.create_model(crontab=cron)
         m.save()
 
