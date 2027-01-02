@@ -16,13 +16,12 @@ classes = """
     License :: OSI Approved :: BSD License
     Programming Language :: Python
     Programming Language :: Python :: 3
-    Programming Language :: Python :: 3.8
-    Programming Language :: Python :: 3.9
     Programming Language :: Python :: 3.10
     Programming Language :: Python :: 3.11
     Programming Language :: Python :: 3.12
     Programming Language :: Python :: 3.13
     Programming Language :: Python :: 3.14
+    Programming Language :: Python :: 3.15
     Programming Language :: Python :: Implementation :: CPython
     Programming Language :: Python :: Implementation :: PyPy
     Framework :: Django
@@ -121,7 +120,7 @@ setuptools.setup(
     url=meta['homepage'],
     platforms=['any'],
     license='BSD',
-    python_requires='>=3.8',
+    python_requires='>=3.10',
     install_requires=reqs('default.txt') + reqs('runtime.txt'),
     classifiers=classifiers,
     entry_points={
